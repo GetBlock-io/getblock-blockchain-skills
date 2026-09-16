@@ -1,0 +1,23 @@
+{
+  "name": "getblock-blockchain-skills",
+  "owner": {
+    "name": "GetBlock",
+    "url": "https://getblock.io"
+  },
+  "metadata": {
+    "description": "GetBlock blockchain infrastructure skills for AI coding agents — RPC node access across 130+ chains, risk and compliance screening, Solana market data and streaming, and TRON Energy",
+    "version": "0.1.0",
+    "repository": "https://github.com/GetBlock-io/getblock-blockchain-skills"
+  },
+  "plugins": [
+    {
+      "name": "getblock-blockchain-skills",
+      "description": "Accurate GetBlock product knowledge for AI coding agents: correct endpoints, auth models, supported networks, Compute Unit costs, and working setup code for viem, ethers, Hardhat, Foundry, web3.py and Solana",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/getblock-skill"
+      ]
+    }
+  ]
+}
