@@ -7,7 +7,7 @@ cost, and diagnoses failures — by running scripts that ship with the skill.
 ## Install
 
 ```bash
-npx skills add https://github.com/getblockio/blockchain-skills --skill getblock-skill
+npx skills add https://github.com/GetBlock-io/getblock-blockchain-skills --skill getblock-skill
 ```
 
 Works with any agent supporting the skills framework — Claude Code, Cursor, Codex,
