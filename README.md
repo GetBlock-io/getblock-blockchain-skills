@@ -10,6 +10,22 @@ cost, and diagnoses failures — by running scripts that ship with the skill.
 npx skills add https://github.com/GetBlock-io/getblock-blockchain-skills --skill getblock-skill
 ```
 
+### Connect the GetBlock MCP server
+
+The skill expects GetBlock's MCP server. With it connected, the agent reads your plan,
+tokens, and the live chain catalogue, and creates endpoints for you instead of sending
+you to the dashboard.
+
+```bash
+claude mcp add --transport http getblock https://mcp.getblock.io/ \
+  --header "Authorization: Bearer <GETBLOCK_API_KEY>"
+```
+
+Use the account API key from the GetBlock dashboard, not a node access token. Other
+clients take the same URL and header in their MCP config. Without the server, the skill
+still scaffolds, estimates, and diagnoses, but it cannot see your account or provision
+endpoints.
+
 Works with any agent supporting the skills framework — Claude Code, Cursor, Codex,
 OpenCode, Windsurf. The skill loads automatically when the agent starts blockchain work.
 
@@ -18,15 +34,15 @@ OpenCode, Windsurf. The skill loads automatically when the agent starts blockcha
 | Workflow | What actually happens |
 | --- | --- |
 | Scaffold a project | Runs `setup_project.py` — emits a runnable viem / ethers / Hardhat / Foundry / web3.py / Solana project wired to `GETBLOCK_RPC_URL` |
-| Provision an endpoint | Calls `get_protocol` to confirm what the chain supports, confirms with you, then `create_token` and writes the URL into `.env` |
+| Provision an endpoint | Reuses a matching token from `list_tokens`, or calls `get_protocol` to confirm what the chain supports, confirms with you, then `create_token` and writes the URL into `.env` |
 | Add risk screening | Generates a working pre-transaction gate against Address Audit, with the string/hard-override/new-address traps already handled |
 | Screen an address now | Picks the right endpoint of five by what is being screened, and calls it |
 | Estimate cost | Runs `cu_estimate.py` against the published multiplier tables |
-| Diagnose a failure | Runs `verify_setup.mjs`, maps the result onto GetBlock's error taxonomy |
+| Diagnose a failure | Runs `verify_setup.mjs`, checks the token and its real endpoint with `list_tokens`, maps the result onto GetBlock's error taxonomy |
 
 Covers Shared / Limitless / Dedicated nodes, Compute Units, Crypto AML, Wallet Risk,
 Wallet Audit, Rug Pull Checker, Solana Market Data, Shreds Streaming, Yellowstone gRPC,
-BSC Advanced Tooling, TRON Energy, the Admin API, and both extension catalogues — the six
+BSC Advanced Tooling, TRON Energy, the GetBlock MCP server, and both extension catalogues — the six
 blockchain-specific add-ons and the nine extra services for dedicated nodes.
 
 ## Example prompts
@@ -70,7 +86,7 @@ skills/getblock-skill/
     ├── streaming-reference.md         Shreds, Yellowstone, BSC tooling
     ├── tron-energy-reference.md
     ├── addons.md                     6 add-ons, 9 extra services, what each plan can have
-    ├── admin-api-reference.md
+    ├── admin-api-reference.md     GetBlock MCP server: connecting, tools, provisioning rules
     └── gotchas.md
 ```
 

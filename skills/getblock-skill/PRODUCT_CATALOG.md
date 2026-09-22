@@ -8,7 +8,7 @@ plus quick setup, reference is summary-level), `stub` (named in SKILL.md, no ref
 usually because agents do not provision it directly).
 
 ```yaml
-last_verified: 2026-09-14
+last_verified: 2026-09-22
 docs_root: https://docs.getblock.io
 
 products:
@@ -157,14 +157,14 @@ products:
     coverage: full
     notes: "Shared catalogue is 3 items, verified against the Admin API. Per-network availability."
 
-  - name: Admin API
+  - name: Admin API (GetBlock MCP server)
     slug: admin-api
     category: Platform
     docs_url: https://docs.getblock.io/getting-started
-    skill_section: Admin API
+    skill_section: The GetBlock MCP server
     skill_reference: references/admin-api-reference.md
     coverage: full
-    notes: "create/rotate/delete_token are account writes — confirmation required."
+    notes: "Exposed as the GetBlock MCP server at https://mcp.getblock.io/v1. create/rotate/delete_token are account writes — confirmation required."
 
   - name: Automatic RPC Failover
     slug: rpc-failover

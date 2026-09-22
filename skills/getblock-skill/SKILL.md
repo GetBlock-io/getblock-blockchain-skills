@@ -1,6 +1,6 @@
 ---
 name: getblock-skill
-description: "Build on GetBlock blockchain infrastructure across 130+ chains. Scaffolds runnable Web3 projects wired to a GetBlock RPC endpoint (viem, ethers, Hardhat, Foundry, web3.py, Solana), provisions endpoints through the Admin API, adds wallet and contract risk screening to a transaction flow (Crypto AML, Wallet Risk, Wallet Audit, Rug Pull Checker), streams Solana market data, delegates TRON Energy, estimates Compute Unit cost, and diagnoses endpoint errors. Use whenever the user wants to start or wire up a blockchain project, get an RPC endpoint, screen an address for AML/sanctions/fraud/rug-pull risk, work with services.getblock.io or shared.*.getblock.io, or debug a GetBlock 401/403/429 or CU billing problem."
+description: "Build on GetBlock blockchain infrastructure across 130+ chains. Scaffolds runnable Web3 projects wired to a GetBlock RPC endpoint (viem, ethers, Hardhat, Foundry, web3.py, Solana), provisions and inspects endpoints through the GetBlock MCP server (list_protocols, get_protocol, create_token, list_tokens, get_balance), adds wallet and contract risk screening to a transaction flow (Crypto AML, Wallet Risk, Wallet Audit, Rug Pull Checker), streams Solana market data, delegates TRON Energy, estimates Compute Unit cost, and diagnoses endpoint errors. Use whenever the user wants to start or wire up a blockchain project, get an RPC endpoint, screen an address for AML/sanctions/fraud/rug-pull risk, work with services.getblock.io or shared.*.getblock.io, or debug a GetBlock 401/403/429 or CU billing problem. Expects the GetBlock MCP server to be connected and uses its tools before guessing or sending the user to the dashboard."
 ---
 
 # GetBlock
@@ -23,6 +23,7 @@ and verify it — do not hand back instructions for them to follow manually.
 | Stream Solana market data or shreds | [7. Stream Solana data](#7-stream-solana-data) |
 | Delegate TRON Energy | [8. Delegate TRON Energy](#8-delegate-tron-energy) |
 | Fix a broken endpoint | [9. Diagnose a failure](#9-diagnose-a-failure) |
+| Know what their account has | [The GetBlock MCP server](#the-getblock-mcp-server) |
 | Know what an add-on or extra service does | [Add-ons and extra services](#add-ons-and-extra-services) |
 
 ## Always true
@@ -37,6 +38,71 @@ and verify it — do not hand back instructions for them to follow manually.
   all cost money or consume quota. Confirm specifics first.
 - **Verify before declaring done.** Run `scripts/verify_setup.mjs`. A scaffold that was
   never connected is not a finished task.
+- **Ask the account, not the docs.** When the GetBlock MCP server is connected, its tools
+  answer "which chains", "which networks", "do I have a token", and "what plan am I on".
+  Call them instead of guessing or quoting a docs page.
+
+## The GetBlock MCP server
+
+This skill expects the **GetBlock MCP server** to be connected. It is the account's
+control plane: it reads the live catalogue and the user's plan, tokens, and nodes, and it
+creates endpoints. Most workflows below start with one of its tools.
+
+**At the start of any task that touches an endpoint, check that its tools are present.**
+In Claude Code they appear as `mcp__<server-name>__list_tokens` and so on. The server
+name is whatever the user registered, often `getblock` or `getblock-admin`. Look for the
+tool names, not the prefix.
+
+**If it is not connected**, tell the user once, give them the command, and carry on
+without it. Never ask them to paste their API key into the chat:
+
+```bash
+claude mcp add --transport http getblock https://mcp.getblock.io/ \
+  --header "Authorization: Bearer <GETBLOCK_API_KEY>"
+```
+
+The key is the account API key from the GetBlock dashboard. It is **not** a node access
+token and it is **not** the token in an endpoint URL. It needs a new session before the
+tools appear.
+
+| Tool | Use it for | Workflow |
+| --- | --- | --- |
+| `list_protocols` | "Does GetBlock support X?" (`based_on: "eth"` for EVM chains) | §1, §3 |
+| `get_protocol` | Valid networks, modes, APIs, and add-ons for one chain | §3, add-ons |
+| `list_tokens` | Existing endpoints with ready-to-use URLs; the region a token lives in | §2, §3, §9 |
+| `list_subscriptions` / `get_subscription` | Plan, token cap, add-ons, request packages | §3, §6, §7 |
+| `get_balance` | Remaining CU and credits | §6, §9 (`402`) |
+| `list_addons` | The shared-node add-on catalogue | add-ons |
+| `list_dedicated_nodes` / `list_limitless_nodes` | Whether the user has a dedicated or Limitless node | §7, add-ons |
+| `create_token` | New shared endpoint | §3 (**write, confirm first**) |
+| `create_dedicated_token` / `create_limitless_token` | Endpoint on one of the user's nodes | §3 (**write, confirm first**) |
+| `rotate_token` | Replace a leaked token, same configuration | §9 (**write, confirm first**) |
+| `delete_token` | Remove a token | only on an explicit, specific instruction |
+
+Read tools are always safe; call them freely. Write tools change a real account and
+follow the rules in §3.
+
+Things the MCP server gets wrong in ways that look like something else:
+
+- **Use the `endpoint` field verbatim.** The host is `shared.<region>.getblock.io` and the
+  token is bound to that region. Writing the URL by hand with the wrong region produces a
+  `401 Unknown token`.
+- **`status: "active"` does not mean ready.** A new token can report active while its
+  endpoint still answers "The resource is being deployed". Run `verify` and retry
+  after a short wait before calling it broken.
+- **One token serves one API.** `json-rpc` and `ws` are separate tokens, so an app that
+  needs both needs two `create_token` calls. A `ws` token rejects HTTP with
+  `expected websocket upgrade`.
+- **Errors come back flattened.** A failed `create_token` often shows only a status
+  code, and a bare `502` usually means the region is unavailable for that chain. Try
+  another region or tell the user; do not retry the same call in a loop.
+- **Over the token cap it returns `403 endpoint limit reached`.** Check
+  `list_subscriptions` first (§3).
+
+For GetBlock documentation lookups, also use the **GetBlock Docs MCP server**
+(`https://docs.getblock.io/~gitbook/mcp`) when it is connected. It is for method
+signatures and product explanations. When it disagrees with the account tools about what
+a chain supports, trust the account tools.
 
 ---
 
@@ -48,7 +114,8 @@ scripts/setup_project.py --framework viem --chain base --dir my-app
 
 `--framework` — `viem`, `ethers`, `hardhat`, `foundry`, `web3py`, `solana`
 `--chain` — `ethereum`, `sepolia`, `base`, `base-sepolia`, `polygon`, `arbitrum`,
-`optimism`, `bnb`, `avalanche`, `linea`, `solana` (`--list` to confirm)
+`optimism`, `bnb`, `avalanche`, `linea`, `solana` (`--list` to confirm). For any other
+chain, `list_protocols(search="<name>")` says whether GetBlock serves it at all.
 `--with-screening` — adds a working pre-transaction screening gate (§4)
 
 This writes a runnable project: dependencies, config, `.env.example`, `.gitignore`, a
@@ -58,7 +125,7 @@ client that reads `GETBLOCK_RPC_URL`, and one script that makes a real call.
 
 ```bash
 cd my-app
-cp .env.example .env          # needs an endpoint URL — §3 if they don't have one
+cp .env.example .env          # needs an endpoint URL: list_tokens first, then §3
 npm install
 npm run verify                # MUST pass before writing application code
 npm start
@@ -75,6 +142,9 @@ Do not scaffold over their repo. Change three things:
    ```
    GETBLOCK_RPC_URL=https://shared.<region>.getblock.io/<ACCESS_TOKEN>/
    ```
+   Get the value from `list_tokens(protocol=..., network=...)` if the user already has
+   a matching endpoint. Use its `endpoint` field as-is, and only go to §3 if nothing
+   matches.
 2. Point the existing provider at it — `http(process.env.GETBLOCK_RPC_URL)` for viem,
    `new JsonRpcProvider(...)` for ethers, `networks.<name>.url` in `hardhat.config.ts`,
    `[rpc_endpoints]` in `foundry.toml`, `Web3.HTTPProvider(...)` for web3.py.
@@ -85,10 +155,14 @@ to remove. GetBlock has nothing to configure beyond the URL.
 
 ## 3. Provision an endpoint
 
-When the user has no token, do not stop and tell them to open a browser. Use the Admin API
-if it is available in this session.
+When the user has no token, do not stop and tell them to open a browser. Use the GetBlock
+MCP server.
 
-**Step 1 — check what the chain actually supports. Never guess this.**
+**Step 0: reuse before creating.** Call `list_tokens(protocol=..., network=...)`. If a
+token already matches the protocol, network, API, and region, use it. Creating a
+duplicate spends one of a capped number of slots.
+
+**Step 1: check what the chain actually supports. Never guess this.**
 
 ```
 get_protocol("base")
@@ -100,28 +174,33 @@ get_protocol("base")
 Modes, APIs and add-ons vary **per network**, not per protocol. Base mainnet has archive
 and the MEV add-on; Base Sepolia has neither.
 
-**Step 2 — confirm with the user before writing.** State protocol, network, API, mode, and
+**Step 2: confirm with the user before writing.** State protocol, network, API, mode, and
 region, and wait for a yes. "Set me up on Base" specifies none of those, and archive mode
 is a permanent 2× cost decision.
 
 Region defaults to `eu-central-1`. If the user is not in Europe, ask — accepting that
 default silently is a latency decision you made for them.
 
-**Step 3 — create it, then use it.**
+**Step 3: create it, then use it.**
 
 ```
 create_token(protocol="base", network="mainnet", api="json-rpc", region="eu-central-1")
 → endpoint URL
 ```
 
-Write the returned URL into `.env`, run `verify`, and tell the user a token was created on
-their account.
+Write the returned `endpoint` into `.env` exactly as returned, run `verify`, and tell the
+user a token was created on their account. If `verify` reports "being deployed", wait
+and re-run it. The token is fine.
 
-Check the plan's token cap first (`list_subscriptions`) — the Free plan allows 2, and
+Check the plan's token cap first (`list_subscriptions`). The Free plan allows 2, and
 hitting the cap mid-task is worse than checking.
 
-If the Admin API is unavailable: Dashboard → choose protocol/network/API → the endpoint
-URL appears with the token embedded.
+For a dedicated or Limitless node, find the node with `list_dedicated_nodes` /
+`list_limitless_nodes`, then use `create_dedicated_token` / `create_limitless_token`.
+
+If the MCP server is not connected, give the user the install command from
+[The GetBlock MCP server](#the-getblock-mcp-server). If they cannot use it: Dashboard →
+choose protocol/network/API → the endpoint URL appears with the token embedded.
 
 ## 4. Add risk screening
 
@@ -208,6 +287,9 @@ The script flags methods whose multiplier GetBlock has not published rather than
 1. If it flags one, say so and point to `https://getblock.io/pricing/compute-units/`
 instead of estimating.
 
+Use the account for the inputs instead of asking: `list_subscriptions` gives the plan to
+compare against, and `get_balance` gives the CU left this period.
+
 When a bill is unexpectedly high, check polling first — it almost always is. A 1-second
 Ethereum poll is 1.73M CU/day on its own.
 [references/compute-units-reference.md](references/compute-units-reference.md).
@@ -228,8 +310,9 @@ and `throttle`. Omitting `base`/`quote` subscribes to every market — a firehos
 re-sent in `updates` under the **same id**. Redraw on each update; do not append. Appending
 produces duplicate bars and looks like a data problem rather than a client bug.
 
-**Yellowstone and Shreds are dedicated-node only.** If the user is on a shared plan, say so
-plainly rather than looking for a workaround that does not exist.
+**Yellowstone and Shreds are dedicated-node only.** Check with `list_dedicated_nodes`
+instead of asking. If the user has no dedicated Solana node, say so plainly rather than
+looking for a workaround that does not exist.
 
 Shreds is **pre-confirmation UDP data** — intent, not outcome, with no delivery or ordering
 guarantee. It is ~100–500ms ahead, and anything built on it must reconcile against a
@@ -284,8 +367,14 @@ node scripts/verify_setup.mjs "https://shared.eu-central-1.getblock.io/<TOKEN>/"
 | `-32602` | Bad params — block numbers must be hex, not decimal | no |
 
 **`401 Unknown token` is the expensive one.** Four causes share that message, and the most
-common is a region-bound token called against the wrong host — the message blames the token
+common is a region-bound token called against the wrong host. The message blames the token
 while the host is at fault. Check the region **before** rolling anything.
+
+With the MCP server connected, most of this is one call. `list_tokens` shows whether the
+token still exists and the exact `endpoint` it belongs on. If the URL in `.env` differs
+from that field, the host is the bug. If the token is missing, it was deleted or rotated.
+For `402`, `get_balance` confirms the balance is exhausted. If a token leaked, offer
+`rotate_token` (confirm first) instead of delete-then-create.
 
 `eth_getLogs` caps at **1,500 blocks per call**, and breaching it returns **HTTP 403 with a
 plain JSON body, not a JSON-RPC `-32005`**. Clients parsing only JSON-RPC errors misreport
@@ -321,6 +410,10 @@ and extend the node's operation — analytics, routing, security, delivery.
 | One URL across every chain | Unified Multichain Endpoint | Dedicated node |
 | The lowest possible latency | Zero-Hop Node Access | Dedicated node |
 
+Answer "can I have X" from the account: `list_addons` for the shared catalogue,
+`get_protocol` for the network, and `list_dedicated_nodes` for whether a dedicated-only
+add-on is even possible.
+
 **Only three add-ons can be passed to `create_token`** — `blockbook`, `mevprotected`,
 `mevprotectedrelay`. Everything else is provisioned in the dedicated-node configurator at
 **Select API and Add-ons**, or from a running node's **Add-ons** tab. Confirm availability
@@ -347,7 +440,10 @@ preliminary. Full catalogue in [references/addons.md](references/addons.md).
 - **Never quote an extra-service price as final.** GetBlock publishes them as preliminary.
 - **Never state that risk screening satisfies a regulatory AML obligation.** GetBlock's own
   docs call the results informational — not compliance verification, not legal advice.
-- **Trust the Admin API over the docs** when they disagree about what a chain supports.
+- **Trust the GetBlock MCP server over the docs** when they disagree about what a chain
+  supports. It reads the live catalogue; a docs page can lag.
+- **Never tell the user they have no token, plan, or node without calling the tool.**
+  `list_tokens`, `list_subscriptions`, and `list_dedicated_nodes` are free to call.
 - Verify plan prices against `https://getblock.io/pricing/` before quoting them to a
   customer. The tables in `references/` are a dated snapshot.
 
@@ -369,5 +465,5 @@ Load on demand; the workflows above are self-contained.
 | [streaming-reference.md](references/streaming-reference.md) | Shreds, Yellowstone, BSC tooling |
 | [tron-energy-reference.md](references/tron-energy-reference.md) | Fee model, pricing, integration |
 | [addons.md](references/addons.md) | Both catalogues — 6 add-ons, 9 extra services |
-| [admin-api-reference.md](references/admin-api-reference.md) | Provisioning rules and tool list |
+| [admin-api-reference.md](references/admin-api-reference.md) | GetBlock MCP server: connecting it, tool list, provisioning rules |
 | [gotchas.md](references/gotchas.md) | Everything that has bitten someone |

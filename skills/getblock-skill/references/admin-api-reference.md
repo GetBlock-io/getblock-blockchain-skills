@@ -1,7 +1,44 @@
-# Account API (programmatic provisioning)
+# GetBlock MCP server (programmatic provisioning)
 
-GetBlock exposes an admin surface for managing tokens and reading the catalogue. Where
-it is available as an MCP server, the tools are:
+GetBlock exposes its account API as an MCP server. The skill expects it to be connected
+and uses it to read the live catalogue and the user's plan, tokens, and nodes, and to
+create endpoints.
+
+## Connecting it
+
+```bash
+claude mcp add --transport http getblock https://mcp.getblock.io/ \
+  --header "Authorization: Bearer <GETBLOCK_API_KEY>"
+```
+
+Or in a project `.mcp.json` / any MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "getblock": {
+      "type": "http",
+      "url": "https://mcp.getblock.io/",
+      "headers": { "Authorization": "Bearer ${GETBLOCK_API_KEY}" }
+    }
+  }
+}
+```
+
+Clients that only speak stdio can bridge it with
+`npx -y mcp-remote https://mcp.getblock.io/ --header "Authorization: Bearer <KEY>"`.
+
+The key is the **account API key** from the dashboard. It is a different credential from
+a node access token (the one in an endpoint URL), and it can create and delete tokens, so
+treat it like a password: keep it in an environment variable and never commit a config
+that contains it. Tools appear in the next session. In Claude Code they are named
+`mcp__<server-name>__<tool>`.
+
+To check whether it is connected, look for `list_tokens` among the available tools. If it
+is missing, give the user the command above once and carry on. Never ask them to paste the
+key into the chat.
+
+## Tools
 
 | Tool | Purpose | Side effects |
 | --- | --- | --- |
@@ -68,3 +105,16 @@ because they reflect the account and the live catalogue rather than a page that 
 
 Prefer them over guessing from a chain list, and prefer them over the docs when the two
 disagree.
+
+## Behaviour that looks like a bug but is not
+
+- **Use the returned `endpoint` verbatim.** The host is `shared.<region>.getblock.io` and
+  the token is bound to that region. A URL written by hand with the wrong region is the
+  most common self-inflicted `401`.
+- **`status: "active"` is not "ready".** A fresh token can report active while the
+  endpoint answers "The resource is being deployed". Poll the RPC, not the status.
+- **`json-rpc` and `ws` are separate tokens.** A `ws` endpoint rejects HTTP with
+  `expected websocket upgrade`.
+- **Errors are flattened.** A failed create often surfaces only a status code. A bare
+  `502` usually means the region is unavailable for that chain; `403 endpoint limit
+  reached` means the plan's token cap.
