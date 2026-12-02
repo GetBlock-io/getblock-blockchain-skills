@@ -57,7 +57,7 @@ tool names, not the prefix.
 without it. Never ask them to paste their API key into the chat:
 
 ```bash
-claude mcp add --transport http getblock https://mcp.getblock.io/ \
+claude mcp add --transport http getblock https://mcp.getblock.io/v1 \
   --header "Authorization: Bearer <GETBLOCK_API_KEY>"
 ```
 
