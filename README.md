@@ -17,7 +17,7 @@ tokens, and the live chain catalogue, and creates endpoints for you instead of s
 you to the dashboard.
 
 ```bash
-claude mcp add --transport http getblock https://mcp.getblock.io/ \
+claude mcp add --transport http getblock https://mcp.getblock.io/v1 \
   --header "Authorization: Bearer <GETBLOCK_API_KEY>"
 ```
 
