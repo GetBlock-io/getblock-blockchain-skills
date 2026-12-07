@@ -7,7 +7,7 @@ create endpoints.
 ## Connecting it
 
 ```bash
-claude mcp add --transport http getblock https://mcp.getblock.io/ \
+claude mcp add --transport http getblock https://mcp.getblock.io/v1 \
   --header "Authorization: Bearer <GETBLOCK_API_KEY>"
 ```
 
@@ -18,7 +18,7 @@ Or in a project `.mcp.json` / any MCP client config:
   "mcpServers": {
     "getblock": {
       "type": "http",
-      "url": "https://mcp.getblock.io/",
+      "url": "https://mcp.getblock.io/v1",
       "headers": { "Authorization": "Bearer ${GETBLOCK_API_KEY}" }
     }
   }
@@ -26,7 +26,7 @@ Or in a project `.mcp.json` / any MCP client config:
 ```
 
 Clients that only speak stdio can bridge it with
-`npx -y mcp-remote https://mcp.getblock.io/ --header "Authorization: Bearer <KEY>"`.
+`npx -y mcp-remote https://mcp.getblock.io/v1 --header "Authorization: Bearer <KEY>"`.
 
 The key is the **account API key** from the dashboard. It is a different credential from
 a node access token (the one in an endpoint URL), and it can create and delete tokens, so
@@ -100,17 +100,18 @@ consequences. They are not safe to infer from an ambiguous request.
 ## Reading the catalogue is always safe
 
 The read tools are the right way to answer "which chains do you support", "does GetBlock
-have archive for X", and "is Yellowstone available on my plan" — better than the docs,
-because they reflect the account and the live catalogue rather than a page that may lag.
+have archive for X", and "is Yellowstone available on my plan" because they
+reflect the account and the live catalogue.
 
-Prefer them over guessing from a chain list, and prefer them over the docs when the two
-disagree.
+Use them as the final answer on availability, and never guess from a chain list.
 
 ## Behaviour that looks like a bug but is not
 
-- **Use the returned `endpoint` verbatim.** The host is `shared.<region>.getblock.io` and
-  the token is bound to that region. A URL written by hand with the wrong region is the
-  most common self-inflicted `401`.
+- **Put shared tokens on the regional host.** Build
+  `https://shared.<region>.getblock.io/<id>/` (`wss://` for `ws`) from the `region` and `id`
+  in the response, even if the returned `endpoint` shows a different host. The token is
+  bound to that region, and guessing the region is the most common self-inflicted `401`.
+  For dedicated and Limitless tokens, use `endpoint` as returned.
 - **`status: "active"` is not "ready".** A fresh token can report active while the
   endpoint answers "The resource is being deployed". Poll the RPC, not the status.
 - **`json-rpc` and `ws` are separate tokens.** A `ws` endpoint rejects HTTP with

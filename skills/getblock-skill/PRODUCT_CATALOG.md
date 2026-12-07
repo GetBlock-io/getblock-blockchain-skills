@@ -65,7 +65,7 @@ products:
     skill_section: Crypto AML
     skill_reference: references/risk-compliance-reference.md
     coverage: full
-    notes: "Docs currently show two conflicting tx-check schemas. Flagged in the reference."
+    notes: "tx-check: accept a score only when the payer is in counterparties.in. See the reference."
 
   - name: Wallet Risk
     slug: wallet-risk
@@ -93,6 +93,15 @@ products:
     skill_reference: references/risk-compliance-reference.md
     coverage: full
     notes: "Contracts only. Body field is contract_address. status has 5 values."
+
+  - name: Webhooks
+    slug: webhooks
+    category: Real-Time Data
+    docs_url: https://docs.getblock.io/webhooks/overview
+    skill_section: Build a solution
+    skill_reference: references/webhooks-reference.md
+    coverage: full
+    notes: "Managed with the account API key. Missed events are not replayed."
 
   - name: Solana Market Data
     slug: solana-market-data
@@ -185,6 +194,28 @@ products:
     notes: "Non-refundable, non-transferable. Crypto via NOWPayments; underfunded gas fails activation."
 ```
 
+## Solution blueprints
+
+Blueprints live in `solutions/` and are used by SKILL.md §0. They combine the products
+above; they are not products themselves.
+
+| Blueprint | Products | Status |
+| --- | --- | --- |
+| `solana-trading-backend.md` | Solana Market Data and Shared Node (JSON-RPC). Fallback: Shared Node (WebSocket). Advanced: Dedicated Node with Yellowstone gRPC | Starter in `templates/solana-trading-backend/`. Both `market-data` and `rpc` pass `npm run check` on Solana mainnet, 2026-12-07. Yellowstone is guidance only |
+| `crypto-payment-backend.md` | Webhooks, Shared Node (JSON-RPC), and Crypto AML (optional) | Starter in `templates/crypto-payment-backend/`. Passes `npm run check`, live screening, and a live webhook-to-`paid` run on Ethereum mainnet, 2026-12-07. Before a release, repeat all three; `npm run check -- --screen` is billed |
+
+To add one: write the file, add it to the blueprint table in SKILL.md §0 and to the table
+above, and give it a done checklist. If the best option needs a paid product, include a
+fallback that a user on a shared plan can finish.
+
+A starter's source lives in `templates/<name>/`. `setup_project.py --solution <name>` copies
+it and adds `package.json`, `.env.example`, and `.gitignore`. Dependency versions come from
+the same `V` table as the other scaffolds. Before a release, generate it, fill in `.env`,
+and run `npm install && npm run check` (for the Solana starter, with each `DATA_SOURCE`).
+
+Recheck when the Platform API changes. Dedicated nodes cannot currently be ordered through
+it, so blueprints send the user to the dashboard for that step.
+
 ## Scaffold dependency versions
 
 `scripts/setup_project.py` pins versions in a single `V` table at the top of the file.
@@ -225,17 +256,3 @@ When a product changes:
 2. Update the SKILL.md section only if the quick-setup snippet or a headline fact changed.
 3. Update `last_verified` above.
 4. Re-check anything marked `coverage: partial` or `stub` before a release.
-
-### Known documentation issues to track
-
-These were found while building this skill and are worth fixing upstream:
-
-- `/crypto-aml/run-check-via-api` contains a duplicated "Screening a transaction" section
-  with two contradictory response schemas (camelCase `riskScore` vs snake_case
-  `risk_score` / `addresses_in` / `risk_tags`), plus a "Reading the score" note citing
-  `overall_risk_score` and `calculation_uid` that match neither.
-- Address Audit reference pages: cURL examples do not run as written (`-- header` with a
-  space, a stray comma after the Authorization value); Rust tabs do not compile
-  (`.header("Authorization: "Bearer KEY")`).
-- Rug Pull docs type `probabilityFraud` as `number`; the API returns a string.
-- HTTP 403 is not in the published Address Audit error table but is returned in practice.

@@ -8,6 +8,8 @@ script that makes a real call. Does not touch the network and does not install a
     setup_project.py --framework viem    --chain base --dir my-app
     setup_project.py --framework hardhat --chain ethereum --network sepolia --dir my-app
     setup_project.py --framework viem    --chain ethereum --with-screening --dir my-app
+    setup_project.py --solution solana-trading-backend --dir my-app
+    setup_project.py --solution crypto-payment-backend --dir my-app
     setup_project.py --list
 
 --with-screening adds a pre-transaction wallet screening gate using Address Audit.
@@ -37,6 +39,9 @@ CHAINS = {
 }
 
 FRAMEWORKS = ["viem", "ethers", "hardhat", "foundry", "web3py", "solana"]
+
+# Complete starters, copied from templates/<name>/, and the chain each one uses
+SOLUTIONS = {"solana-trading-backend": "solana", "crypto-payment-backend": "ethereum"}
 
 # Dependency versions, verified against npm and PyPI on 2026-09-14.
 # Re-check before a release: `npm view <pkg> version`. Stale pins here are the most
@@ -522,9 +527,123 @@ console.log(`solana slot: ${slot}`);
     }
 
 
+SOLANA_TRADING_ENV = """# Where prices come from:
+#   market-data  Solana Market Data subscription (recommended)
+#   rpc          shared-node WebSocket, for trying it without a subscription
+DATA_SOURCE=market-data
+
+# Always needed: a Solana mainnet JSON-RPC token, used to simulate transactions.
+# It is region-bound: the wrong region returns '401 Unknown token'.
+GETBLOCK_RPC_URL=https://shared.eu-central-1.getblock.io/<JSON_RPC_TOKEN>/
+
+# Needed for market-data. Dashboard -> Products -> Solana Market Data -> API Key.
+GETBLOCK_MARKET_DATA_API_KEY=
+
+# Needed for rpc: a second, DIFFERENT token (API type: ws), and a Raydium AMM v4 pool.
+GETBLOCK_WS_URL=wss://shared.eu-central-1.getblock.io/<WS_TOKEN>/
+POOL_ADDRESS=58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2
+
+# The market: SOL priced in USDC
+BASE_MINT=So11111111111111111111111111111111111111112
+QUOTE_MINT=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+
+# A funded PUBLIC address, used only as the fee payer in simulations. Nothing is signed.
+# This default is a public Raydium account. Replace it with your own public address.
+# Never put a private key in this file.
+SIMULATION_PAYER=5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1
+
+# Risk limits, in the quote token (USDC). Orders are blocked when data is older than STALE_MS.
+MAX_ORDER=100
+MAX_POSITION=300
+STALE_MS=30000
+
+# Minimum time between prices. Defaults: 1000 for market-data, 10000 for rpc.
+# PRICE_INTERVAL_MS=1000
+
+# Stops the app at this estimated shared-node CU use per run. 0 turns it off.
+# With rpc, every WebSocket event is billed too, about 50 CU each.
+CU_BUDGET=1000000
+
+PORT=8787
+"""
+
+
+CRYPTO_PAYMENT_ENV = """# Ethereum mainnet, JSON-RPC.
+GETBLOCK_RPC_URL=https://shared.<region>.getblock.io/<JSON_RPC_TOKEN>/
+
+# Account API key, from the GetBlock dashboard. Manages the webhook and screens payments.
+GETBLOCK_API_KEY=
+
+# Filled in by: npm run webhook -- create <public https URL>
+APP_API_KEY=
+WEBHOOK_SECRETS=
+WEBHOOK_ID=
+ADDRESS_LIST_ID=
+
+# Blocks to wait before a payment counts, 2 to 96. 96 is about 20 minutes and the safest.
+# Keep 96 while screening is on: very new payments cannot be screened yet.
+# After changing it, run the create command again.
+CONFIRMATIONS=96
+# How long a customer has to pay.
+INVOICE_MINUTES=60
+# How often to look for payments the webhook missed.
+SCAN_MINUTES=10
+
+# Crypto AML screening: on or off. Each check is billed to your credits.
+SCREENING=on
+# Payments that score this or higher (0 to 100) are held for review.
+MAX_RISK_SCORE=50
+
+PORT=8787
+"""
+
+ADDRESSES_TXT = """# Your receiving addresses on Ethereum, one per line. Public addresses only.
+# Use addresses from a wallet you control. Each invoice uses up one address for good.
+"""
+
+
+def build_solution(name: str) -> dict[str, str]:
+    root = Path(__file__).resolve().parent.parent / "templates" / name
+    files = {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
+             for p in sorted(root.rglob("*")) if p.suffix in (".ts", ".json")}
+    if "src/index.ts" not in files:
+        raise FileNotFoundError(f"Template files are missing from {root}. Reinstall the skill.")
+    files["README.md"] = (root / "project-readme.md").read_text(encoding="utf-8")
+
+    node = ">=22"
+    scripts = {
+        "start": "tsx src/index.ts",
+        "verify": "node scripts/verify_setup.mjs",
+        "typecheck": "tsc --noEmit",
+        "check": "npm run typecheck && npm run verify && tsx scripts/check.ts",
+    }
+    if name == "solana-trading-backend":
+        dependencies = {"@solana/kit": V["solana-kit"], "dotenv": V["dotenv"]}
+        files[".env.example"] = SOLANA_TRADING_ENV
+        files[".gitignore"] = GITIGNORE + "KILL\n"
+    else:
+        node = ">=22.13"  # built-in SQLite
+        scripts["webhook"] = "tsx scripts/webhook.ts"
+        dependencies = {"viem": V["viem"], "dotenv": V["dotenv"]}
+        files[".env.example"] = CRYPTO_PAYMENT_ENV
+        files["addresses.txt"] = ADDRESSES_TXT
+        files[".gitignore"] = GITIGNORE + "*.db\n*.db-*\n"
+
+    files["package.json"] = json.dumps({
+        "name": name, "private": True, "type": "module", "engines": {"node": node},
+        "scripts": scripts, "dependencies": dependencies,
+        "devDependencies": {"tsx": V["tsx"], "typescript": V["typescript"], "@types/node": V["node-types"]},
+    }, indent=2) + "\n"
+    tsconfig = json.loads(ts_config())
+    tsconfig["include"].append("scripts/**/*.ts")
+    files["tsconfig.json"] = json.dumps(tsconfig, indent=2) + "\n"
+    return files
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Scaffold a GetBlock-wired Web3 project.")
     p.add_argument("--framework", choices=FRAMEWORKS)
+    p.add_argument("--solution", choices=SOLUTIONS, help="Scaffold a complete starter instead of a framework")
     p.add_argument("--chain", default="ethereum")
     p.add_argument("--network", default="mainnet")
     p.add_argument("--dir", help="Target directory")
@@ -537,12 +656,17 @@ def main() -> int:
     if args.list:
         print("frameworks:", ", ".join(FRAMEWORKS))
         print("chains:    ", ", ".join(CHAINS))
+        print("solutions: ", ", ".join(SOLUTIONS))
         print("\nscreening is available on:",
               ", ".join(c for c, v in CHAINS.items() if v[3]))
         return 0
 
-    if not args.framework or not args.dir:
-        p.error("--framework and --dir are required (or use --list)")
+    if not args.dir or bool(args.framework) == bool(args.solution):
+        p.error("--dir and one of --framework or --solution are required (or use --list)")
+    if args.solution:
+        if args.with_screening:
+            p.error("--with-screening is not available with --solution")
+        args.chain = SOLUTIONS[args.solution]
 
     if args.chain not in CHAINS:
         print(f"Unknown chain '{args.chain}'. Supported: {', '.join(CHAINS)}", file=sys.stderr)
@@ -550,7 +674,7 @@ def main() -> int:
 
     if args.framework == "solana" and args.chain != "solana":
         args.chain = "solana"
-    if args.chain == "solana" and args.framework not in ("solana", "web3py"):
+    if args.framework and args.chain == "solana" and args.framework not in ("solana", "web3py"):
         print("Chain 'solana' needs --framework solana.", file=sys.stderr)
         return 1
 
@@ -564,7 +688,9 @@ def main() -> int:
         print(f"{target} exists and is not empty. Use --force.", file=sys.stderr)
         return 1
 
-    if args.framework == "viem":
+    if args.solution:
+        files = build_solution(args.solution)
+    elif args.framework == "viem":
         files = build_viem(args.chain, args.with_screening)
     elif args.framework == "ethers":
         files = build_ethers(args.chain, args.with_screening)
@@ -577,8 +703,8 @@ def main() -> int:
     else:
         files = build_solana()
 
-    files[".env.example"] = env_file(args.chain, args.with_screening)
-    files[".gitignore"] = GITIGNORE
+    files.setdefault(".env.example", env_file(args.chain, args.with_screening))
+    files.setdefault(".gitignore", GITIGNORE)
 
     for rel, content in files.items():
         path = target / rel
@@ -593,7 +719,7 @@ def main() -> int:
         dest.write_text(verify_src.read_text())
         os.chmod(dest, 0o755)
 
-    print(f"\nCreated {args.framework} project for {args.chain} at {target}\n")
+    print(f"\nCreated {args.solution or args.framework} project for {args.chain} at {target}\n")
     for rel in sorted(files):
         print(f"  {rel}")
 
@@ -608,7 +734,10 @@ def main() -> int:
         print(f"  cast block-number --rpc-url {args.chain}")
     else:
         print("  npm install")
-        print("  npm run verify            # confirm the endpoint before writing code")
+        if args.solution:
+            print("  npm run check             # runs the full done checklist")
+        else:
+            print("  npm run verify            # confirm the endpoint before writing code")
         print("  npm start")
     print()
     return 0

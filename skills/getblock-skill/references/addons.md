@@ -45,10 +45,9 @@ against the live API:
 | MEV Protected — Relay | `mevprotectedrelay` | eth only |
 
 These are the only values `create_token` accepts for `addon`. Beacon API, ERC-4337, and
-Overlay Methods appear in the docs catalogue but not in this API response — they are
-dedicated-node configurator items, not shared-node token options. **Trust the API over the
-docs when they disagree**, and confirm with `get_protocol` before promising any of them:
-availability is per **network**, not per protocol. Ethereum mainnet carries both MEV
+Overlay Methods are not in this response because they are dedicated-node configurator items,
+not shared-node token options. **Use the API as the final answer for shared nodes**, and
+confirm with `get_protocol` first: availability is per **network**, not per protocol. Ethereum mainnet carries both MEV
 add-ons; Sepolia and Hoodi carry none.
 
 ### Beacon API — Ethereum

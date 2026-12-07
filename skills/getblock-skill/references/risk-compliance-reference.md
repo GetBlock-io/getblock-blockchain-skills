@@ -131,7 +131,7 @@ nothing about the payment.
 ### Request
 
 ```json
-{ "tx": "0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060",
+{ "tx": "0x<64 hex characters>",
   "network": "eth", "asset": "usdt" }
 ```
 
@@ -159,13 +159,9 @@ nothing about the payment.
 - **The response does not echo `tx`, `network`, or `asset`.** Store the request alongside
   the response or your audit record is unreadable later.
 
-> ⚠️ **Known documentation conflict.** As of this writing, the live page
-> `/crypto-aml/run-check-via-api` contains a second, duplicated "Screening a transaction"
-> section showing a snake_case schema (`risk_score`, `addresses_in`, `addresses_out`,
-> `risk_tags`) and a "Reading the score" note referring to `overall_risk_score` and
-> `calculation_uid`. Those names contradict the camelCase schema documented above.
-> **Verify against a live response before building a parser**, and write the parser to
-> accept both shapes until the docs settle.
+> **Check that the payer is listed in `counterparties.in` before trusting the score.** If the
+> transaction has no transfer of that `asset`, or is only a few blocks old, the answer is still HTTP 200 with `riskScore: 0`
+> and empty `counterparties`. That means nothing was screened, not that it is safe.
 
 ---
 
@@ -337,11 +333,9 @@ trained on 336K contracts. Proxied to ChainAware.
   which is a *good* signal, not missing data.
 - `owner_type` is `"contract"` (multisig/DAO/other) or `"eoa"` (a single key). An EOA
   owner with `privilege_withdraw: 1` is the classic rug setup.
-- The docs type `probabilityFraud` as `number`, but the example returns a **string**.
-  Treat it as `string | number` and coerce. The SDK does.
-- `risk_score`, `risk_status`, and `risk_indicators` appear in the payload but are
-  undocumented and often empty (`0`, `null`, `{}`). Do not build on them; use
-  `probabilityFraud` and `forensic_details`.
+- `probabilityFraud` is returned as a **string**, not a number. Treat it as `string | number` and coerce. The SDK does.
+- `risk_score`, `risk_status`, and `risk_indicators` can be empty (`0`, `null`, `{}`).
+  Do not build on them; use `probabilityFraud` and `forensic_details`.
 
 ### Documented rug-pull risk signals
 
@@ -379,10 +373,9 @@ Use these in examples and tests rather than inventing addresses.
 | Purpose | Value | Source |
 | --- | --- | --- |
 | AML wallet, high risk | `0x8589427373D6D84E98730D7795D8f6f8731FDA16` | AML docs example (`overallRiskScore: 100`) |
-| AML tx, ETH/USDT | `0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060` | AML docs example |
 | Rug Pull, known-good contract | `0xdac17f958d2ee523a2206206994597c13d831ec7` (USDT) | Rug Pull docs example |
 | Wallet Risk, low risk EOA | `vitalik.eth` → resolve to address | Wallet Risk docs (`probabilityFraud 0.042`) |
 
-The docs redact the Wallet Risk / Wallet Audit example address as `0xa45f...a675`. There is
-no full value to copy — do not reconstruct one. Use a resolved `vitalik.eth` or an address
+The Wallet Risk / Wallet Audit example address is shortened to `0xa45f...a675`.
+Do not reconstruct it. Use a resolved `vitalik.eth` or an address
 from your own account's history.

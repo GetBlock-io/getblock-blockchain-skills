@@ -128,6 +128,9 @@ Ordered by how much they typically save:
    from an L2 at multiplier 20 rather than 100 is a 5× difference.
 6. **Poll less.** A 1-second poll on Ethereum is 20 CU × 86,400 = 1.73M CU/day, which
    exceeds a Starter plan's daily share on its own. Use WebSocket subscriptions instead.
+   Subscribe to something specific: on Solana shared nodes each event received is billed
+   like a call (50 CU, measured 2026-12-07), so a busy subscription can cost more than a
+   slow poll.
 
 That last calculation is worth running in front of anyone who asks why their bill is high.
 It is almost always polling.

@@ -33,6 +33,7 @@ OpenCode, Windsurf. The skill loads automatically when the agent starts blockcha
 
 | Workflow | What actually happens |
 | --- | --- |
+| Build a solution | Takes a goal ("build me a Solana trading backend"), chooses the GetBlock products, asks for one approval, then builds and tests it against a checklist |
 | Scaffold a project | Runs `setup_project.py` — emits a runnable viem / ethers / Hardhat / Foundry / web3.py / Solana project wired to `GETBLOCK_RPC_URL` |
 | Provision an endpoint | Reuses a matching token from `list_tokens`, or calls `get_protocol` to confirm what the chain supports, confirms with you, then `create_token` and writes the URL into `.env` |
 | Add risk screening | Generates a working pre-transaction gate against Address Audit, with the string/hard-override/new-address traps already handled |
@@ -41,13 +42,21 @@ OpenCode, Windsurf. The skill loads automatically when the agent starts blockcha
 | Diagnose a failure | Runs `verify_setup.mjs`, checks the token and its real endpoint with `list_tokens`, maps the result onto GetBlock's error taxonomy |
 
 Covers Shared / Limitless / Dedicated nodes, Compute Units, Crypto AML, Wallet Risk,
-Wallet Audit, Rug Pull Checker, Solana Market Data, Shreds Streaming, Yellowstone gRPC,
+Wallet Audit, Rug Pull Checker, Webhooks, Solana Market Data, Shreds Streaming, Yellowstone gRPC,
 BSC Advanced Tooling, TRON Energy, the GetBlock MCP server, and both extension catalogues — the six
 blockchain-specific add-ons and the nine extra services for dedicated nodes.
 
 ## Example prompts
 
 ```
+"Using GetBlock skills, build me a Solana trading backend."
+   -> picks the products, shows one plan to approve, and builds a paper-trading
+      starter. It never signs or sends a real transaction.
+
+"Using GetBlock skills, build me a backend that accepts USDC payments."
+   -> sets up invoices, payment detection, and screening. It only receives:
+      it never holds a private key or sends funds.
+
 "Using GetBlock skills, set up a viem project on Base."
    -> scaffolds the project, provisions an endpoint if needed, verifies the
       connection, and leaves you with something that runs.
@@ -67,10 +76,16 @@ blockchain-specific add-ons and the nine extra services for dedicated nodes.
 
 ```
 skills/getblock-skill/
-├── SKILL.md              nine workflows, each ending in something that runs
-├── PRODUCT_CATALOG.md    maintenance source of truth, coverage status, known docs issues
+├── SKILL.md              ten workflows, each ending in something that runs
+├── PRODUCT_CATALOG.md    maintenance source of truth, coverage status
+├── solutions/            blueprints for complete solutions
+│   ├── crypto-payment-backend.md
+│   └── solana-trading-backend.md
+├── templates/            starter code the blueprints use
+│   ├── crypto-payment-backend/
+│   └── solana-trading-backend/
 ├── scripts/
-│   ├── setup_project.py  scaffolds a runnable project for 6 frameworks, 11 chains
+│   ├── setup_project.py  scaffolds a runnable project for 6 frameworks, 11 chains, or a full starter
 │   ├── cu_estimate.py    Compute Unit cost estimator
 │   └── verify_setup.mjs  endpoint + product-key diagnostic
 └── references/           depth, loaded on demand
@@ -82,6 +97,7 @@ skills/getblock-skill/
     ├── risk-scoring-reference.md      score polarity, bands, hard override
     ├── risk-product-selection.md      which of the five endpoints to call
     ├── risk-integration-patterns.md   where in a flow to screen
+    ├── webhooks-reference.md          creating, verifying, and handling webhooks
     ├── solana-market-data-reference.md
     ├── streaming-reference.md         Shreds, Yellowstone, BSC tooling
     ├── tron-energy-reference.md

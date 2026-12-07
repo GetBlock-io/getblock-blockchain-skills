@@ -55,7 +55,7 @@ Every entry costs real debugging time. Grouped by product area.
     testnets frequently have full only.
 21. **Add-on availability is per-network, not per-protocol.** Ethereum mainnet has the MEV
     add-ons; Sepolia and Hoodi have none.
-22. **The docs list six add-ons; the Admin API exposes three.** `list_addons` returns only
+22. **Three of the six add-ons work on shared nodes.** `list_addons` returns only
     Blockbook, MEV Protected, and MEV Protected Relay — the shared-node catalogue, and the
     only values `create_token` accepts. Beacon API, ERC-4337, Overlay Methods, and
     Yellowstone are configurator-only on a dedicated node. Do not promise them to a
@@ -160,18 +160,14 @@ Every entry costs real debugging time. Grouped by product area.
 28. **Rate limits are unpublished.** Assume they exist. Low concurrency, exponential
     backoff, and ask support before a backfill.
 
-### Docs
+### Building the integration
 
-29. **The live AML page currently contradicts itself on the tx-check response.** It shows
-    both a camelCase schema (`riskScore`, `counterparties`, `activityExposure`) and a
-    duplicated snake_case one (`risk_score`, `addresses_in`, `addresses_out`, `risk_tags`),
-    and a "Reading the score" note citing `overall_risk_score` and `calculation_uid` that
-    match neither. **Verify against a live response before building a parser.** The SDK
-    normalises both.
-30. **The cURL examples on the Address Audit reference pages do not run as written**
-    (`-- header` with a space, a stray comma after the Authorization value). The Rust tabs
-    do not compile (`.header("Authorization: "Bearer KEY")`). Use the SDK or the
-    corrected examples in `api-reference.md`.
-31. **The Wallet Risk page's own metadata describes it as `/wallet-audit/check`** and the
-    API Reference quickstart labels that same path "auditing a wallet address". The path is
-    correct; the label is misleading. `check` = fast risk, `audit` = full profile.
+29. **An AML tx-check score of 0 can mean nothing was screened.** With the wrong `asset`,
+    or a transaction only a few blocks old, the answer is HTTP 200, `riskScore: 0`, and empty `counterparties`. Accept a score only when
+    the payer is listed in `counterparties.in`. Otherwise treat it as not screened.
+30. **Address Audit needs the exact header `Authorization: Bearer <KEY>`.** In cURL, write
+    `-H "Authorization: Bearer $KEY"`. In Rust, pass the header name and value as two
+    arguments: `.header("Authorization", format!("Bearer {key}"))`. SKILL.md §5 has a
+    working request.
+31. **`check` and `audit` are different products on similar paths.** `/wallet-audit/check` is
+    Wallet Risk, the fast score. `/wallet-audit/audit` is Wallet Audit, the full profile.
