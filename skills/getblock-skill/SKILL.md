@@ -1,6 +1,6 @@
 ---
 name: getblock-skill
-description: "Build on GetBlock blockchain infrastructure across 130+ chains. Turns a goal ('build a Solana trading backend', 'accept crypto payments') into a tested project by choosing the GetBlock products. Scaffolds runnable Web3 projects wired to a GetBlock RPC endpoint (viem, ethers, Hardhat, Foundry, web3.py, Solana), provisions and inspects endpoints through the GetBlock MCP server, adds wallet and contract risk screening to a transaction flow (Crypto AML, Wallet Risk, Wallet Audit, Rug Pull Checker), streams Solana market data, delegates TRON Energy, estimates Compute Unit cost, and diagnoses endpoint errors. Use whenever the user wants to build a blockchain app, bot, or backend, wire up an existing project, get an RPC endpoint, screen an address for AML/sanctions/fraud/rug-pull risk, work with services.getblock.io or shared.*.getblock.io, or debug a GetBlock 401/403/429 or CU billing problem. Expects the GetBlock MCP server to be connected and uses its tools before guessing or sending the user to the dashboard."
+description: "Build on GetBlock blockchain infrastructure across 130+ chains. Turns a goal ('build a Solana trading backend', 'accept crypto payments', 'watch my wallets') into a tested project by choosing the GetBlock products. Scaffolds Web3 projects wired to a GetBlock RPC endpoint (viem, ethers, Hardhat, Foundry, web3.py, Solana), provisions and inspects endpoints through the MCP server, adds wallet and contract risk screening to a transaction flow (Crypto AML, Wallet Risk, Wallet Audit, Rug Pull Checker), streams Solana market data, delegates TRON Energy, estimates Compute Unit cost, and diagnoses endpoint errors. Use whenever the user wants to build a blockchain app, bot, or backend, wire up an existing project, get an RPC endpoint, screen an address for AML/sanctions/fraud/rug-pull risk, work with services.getblock.io or shared.*.getblock.io, or debug a GetBlock 401/403/429 or CU billing problem. Expects the GetBlock MCP server to be connected and uses its tools before guessing or sending the user to the dashboard."
 ---
 
 # GetBlock
@@ -115,7 +115,7 @@ read the live catalogue.
 ## 0. Build a solution
 
 Use this when the user describes **what they want to build** rather than a GetBlock
-product: "build me a Solana trading backend", "build a wallet monitor". If they only want a
+product: "build me a Solana trading backend", "alert me when my wallet moves". If they only want a
 project skeleton or an endpoint, go straight to §1 or §3.
 
 **Step 1: load the blueprint if there is one.**
@@ -124,6 +124,7 @@ project skeleton or an endpoint, go straight to §1 or §3.
 | --- | --- |
 | Solana trading backend or bot | [solutions/solana-trading-backend.md](solutions/solana-trading-backend.md) |
 | Accept crypto payments, checkout, or deposits | [solutions/crypto-payment-backend.md](solutions/crypto-payment-backend.md) |
+| Watch wallets and send alerts | [solutions/wallet-monitor.md](solutions/wallet-monitor.md) |
 
 With no blueprint, follow the same steps using the table below, and write a short done
 checklist before building.

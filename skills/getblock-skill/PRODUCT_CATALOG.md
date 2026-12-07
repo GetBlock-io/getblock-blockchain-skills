@@ -203,6 +203,7 @@ above; they are not products themselves.
 | --- | --- | --- |
 | `solana-trading-backend.md` | Solana Market Data and Shared Node (JSON-RPC). Fallback: Shared Node (WebSocket). Advanced: Dedicated Node with Yellowstone gRPC | Starter in `templates/solana-trading-backend/`. Both `market-data` and `rpc` pass `npm run check` on Solana mainnet, 2026-12-07. Yellowstone is guidance only |
 | `crypto-payment-backend.md` | Webhooks, Shared Node (JSON-RPC), and Crypto AML (optional) | Starter in `templates/crypto-payment-backend/`. Passes `npm run check`, live screening, and a live webhook-to-`paid` run on Ethereum mainnet, 2026-12-07. Before a release, repeat all three; `npm run check -- --screen` is billed |
+| `wallet-monitor.md` | Webhooks, Shared Node (JSON-RPC), and Wallet Risk (optional) | Starter in `templates/wallet-monitor/`. Passes `npm run check` and a live webhook-to-alert run with risk checks on Ethereum mainnet, 2026-12-07. Before a release, repeat both |
 
 To add one: write the file, add it to the blueprint table in SKILL.md §0 and to the table
 above, and give it a done checklist. If the best option needs a paid product, include a

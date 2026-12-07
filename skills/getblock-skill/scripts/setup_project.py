@@ -10,6 +10,7 @@ script that makes a real call. Does not touch the network and does not install a
     setup_project.py --framework viem    --chain ethereum --with-screening --dir my-app
     setup_project.py --solution solana-trading-backend --dir my-app
     setup_project.py --solution crypto-payment-backend --dir my-app
+    setup_project.py --solution wallet-monitor --dir my-app
     setup_project.py --list
 
 --with-screening adds a pre-transaction wallet screening gate using Address Audit.
@@ -41,7 +42,11 @@ CHAINS = {
 FRAMEWORKS = ["viem", "ethers", "hardhat", "foundry", "web3py", "solana"]
 
 # Complete starters, copied from templates/<name>/, and the chain each one uses
-SOLUTIONS = {"solana-trading-backend": "solana", "crypto-payment-backend": "ethereum"}
+SOLUTIONS = {
+    "solana-trading-backend": "solana",
+    "crypto-payment-backend": "ethereum",
+    "wallet-monitor": "ethereum",
+}
 
 # Dependency versions, verified against npm and PyPI on 2026-09-14.
 # Re-check before a release: `npm view <pkg> version`. Stale pins here are the most
@@ -601,6 +606,34 @@ ADDRESSES_TXT = """# Your receiving addresses on Ethereum, one per line. Public 
 # Use addresses from a wallet you control. Each invoice uses up one address for good.
 """
 
+WALLET_MONITOR_ENV = """# Ethereum mainnet, JSON-RPC.
+GETBLOCK_RPC_URL=https://shared.<region>.getblock.io/<JSON_RPC_TOKEN>/
+
+# Account API key, from the GetBlock dashboard. Manages the webhook and runs risk checks.
+GETBLOCK_API_KEY=
+
+# Where alerts go: a Slack or Discord incoming webhook, or any URL that accepts JSON.
+# Keep it secret. Leave it empty to only print alerts.
+ALERT_URL=
+
+# Filled in by: npm run webhook -- create <public https URL>
+WEBHOOK_SECRETS=
+WEBHOOK_ID=
+ADDRESS_LIST_ID=
+
+# Risk checks on the other party, at most this many a day. 0 is off.
+# 5 a day are free, then each one is billed.
+RISK_CHECKS_PER_DAY=0
+# How often to look for token transfers the webhook missed.
+SCAN_MINUTES=10
+
+PORT=8787
+"""
+
+WALLETS_TXT = """# The wallets to watch on Ethereum: a public address and a label on each line.
+# 0x1234... Treasury
+"""
+
 
 def build_solution(name: str) -> dict[str, str]:
     root = Path(__file__).resolve().parent.parent / "templates" / name
@@ -625,8 +658,12 @@ def build_solution(name: str) -> dict[str, str]:
         node = ">=22.13"  # built-in SQLite
         scripts["webhook"] = "tsx scripts/webhook.ts"
         dependencies = {"viem": V["viem"], "dotenv": V["dotenv"]}
-        files[".env.example"] = CRYPTO_PAYMENT_ENV
-        files["addresses.txt"] = ADDRESSES_TXT
+        if name == "wallet-monitor":
+            files[".env.example"] = WALLET_MONITOR_ENV
+            files["wallets.txt"] = WALLETS_TXT
+        else:
+            files[".env.example"] = CRYPTO_PAYMENT_ENV
+            files["addresses.txt"] = ADDRESSES_TXT
         files[".gitignore"] = GITIGNORE + "*.db\n*.db-*\n"
 
     files["package.json"] = json.dumps({

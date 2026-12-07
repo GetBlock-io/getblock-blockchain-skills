@@ -50,6 +50,11 @@ USDC and USDT arriving at the addresses in a list:
 **To watch addresses, use `address_activity`, also for token transfers.** Add the token contracts
 to the filter, or it also fires for spam tokens, and every delivery is billed.
 
+To also get ETH transfers without spam tokens, accept either a listed token or anything that is not
+a token event. Working filter: `templates/wallet-monitor/scripts/webhook.ts`. An ETH transfer arrives
+with the transaction in `raw`, not a log. Failed and zero-value transactions are delivered too, so
+check the receipt and the amount.
+
 **Use `address` leaves with `address_activity`, not with `log_event`.** With `log_event`, match an
 address as a topic instead: `position: 2` is the receiver of a `Transfer`, padded to 32 bytes.
 

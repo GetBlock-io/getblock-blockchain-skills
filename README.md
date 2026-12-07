@@ -57,6 +57,10 @@ blockchain-specific add-ons and the nine extra services for dedicated nodes.
    -> sets up invoices, payment detection, and screening. It only receives:
       it never holds a private key or sends funds.
 
+"Using GetBlock skills, alert my Slack channel when our treasury wallet moves."
+   -> watches the wallets for ETH, USDC, and USDT transfers and sends alerts.
+      It needs public addresses only.
+
 "Using GetBlock skills, set up a viem project on Base."
    -> scaffolds the project, provisions an endpoint if needed, verifies the
       connection, and leaves you with something that runs.
@@ -80,10 +84,12 @@ skills/getblock-skill/
 ├── PRODUCT_CATALOG.md    maintenance source of truth, coverage status
 ├── solutions/            blueprints for complete solutions
 │   ├── crypto-payment-backend.md
-│   └── solana-trading-backend.md
+│   ├── solana-trading-backend.md
+│   └── wallet-monitor.md
 ├── templates/            starter code the blueprints use
 │   ├── crypto-payment-backend/
-│   └── solana-trading-backend/
+│   ├── solana-trading-backend/
+│   └── wallet-monitor/
 ├── scripts/
 │   ├── setup_project.py  scaffolds a runnable project for 6 frameworks, 11 chains, or a full starter
 │   ├── cu_estimate.py    Compute Unit cost estimator
